@@ -7,11 +7,12 @@ def to_utc(value: datetime) -> datetime:
     return value.astimezone(timezone.utc).replace(tzinfo=None) if value.tzinfo else value
 
 
+NO_NUL = r"^[^\x00]*$"
 UTCTime = Annotated[datetime, AfterValidator(to_utc)]
 
 
 class EarthquakeIn(BaseModel):
-    place: str = Field(min_length=1, max_length=255)
+    place: str = Field(min_length=1, max_length=255, pattern=NO_NUL)
     magnitude: float = Field(ge=-2, le=10)
     depth: float = Field(ge=-10, le=1000)
     latitude: float = Field(ge=-90, le=90)
@@ -20,7 +21,7 @@ class EarthquakeIn(BaseModel):
 
 
 class EarthquakePatch(BaseModel):
-    place: str | None = Field(None, min_length=1, max_length=255)
+    place: str | None = Field(None, min_length=1, max_length=255, pattern=NO_NUL)
     magnitude: float | None = Field(None, ge=-2, le=10)
     depth: float | None = Field(None, ge=-10, le=1000)
     latitude: float | None = Field(None, ge=-90, le=90)
@@ -42,7 +43,7 @@ class Page(BaseModel):
 
 
 class UserIn(BaseModel):
-    username: str = Field(min_length=3, max_length=50)
+    username: str = Field(min_length=3, max_length=50, pattern=NO_NUL)
     password: str = Field(min_length=8, max_length=128)
 
 

@@ -1,7 +1,8 @@
 from contextlib import asynccontextmanager
 from math import ceil
+from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Response
 from fastapi.responses import RedirectResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import func, select
@@ -9,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from . import cache
-from .auth import admin_user, create_token, hash_password, verify_password
+from .auth import create_token, current_user, hash_password, verify_password
 from .db import Base, engine, get_db
 from .graphql_api import router as graphql_router
 from .models import Earthquake, User
@@ -54,6 +55,9 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
     return Token(access_token=create_token(user.username))
 
 
+ItemId = Annotated[int, Path(ge=1, le=2147483647)]
+
+
 def find(db: Session, item_id: int) -> Earthquake:
     item = db.get(Earthquake, item_id)
     if not item:
@@ -90,7 +94,7 @@ def list_items(
 
 
 @app.get("/earthquakes/{item_id}", response_model=EarthquakeOut, tags=["earthquakes"])
-def get_item(item_id: int, response: Response, db: Session = Depends(get_db)):
+def get_item(item_id: ItemId, response: Response, db: Session = Depends(get_db)):
     key = cache.make_key(f"item:{item_id}")
     if (data := cache.get(key)) is not None:
         response.headers["X-Cache"] = "HIT"
@@ -110,29 +114,29 @@ def save(db: Session, item: Earthquake, values: dict) -> Earthquake:
     return item
 
 
-admin = [Depends(admin_user)]
+logged_in = [Depends(current_user)]
 
 
-@app.post("/earthquakes", response_model=EarthquakeOut, status_code=201, dependencies=admin, tags=["earthquakes"])
+@app.post("/earthquakes", response_model=EarthquakeOut, status_code=201, dependencies=logged_in, tags=["earthquakes"])
 def create_item(data: EarthquakeIn, db: Session = Depends(get_db)):
     return save(db, Earthquake(), data.model_dump())
 
 
-@app.put("/earthquakes/{item_id}", response_model=EarthquakeOut, dependencies=admin, tags=["earthquakes"])
-def replace_item(item_id: int, data: EarthquakeIn, db: Session = Depends(get_db)):
+@app.put("/earthquakes/{item_id}", response_model=EarthquakeOut, dependencies=logged_in, tags=["earthquakes"])
+def replace_item(item_id: ItemId, data: EarthquakeIn, db: Session = Depends(get_db)):
     return save(db, find(db, item_id), data.model_dump())
 
 
-@app.patch("/earthquakes/{item_id}", response_model=EarthquakeOut, dependencies=admin, tags=["earthquakes"])
-def update_item(item_id: int, data: EarthquakePatch, db: Session = Depends(get_db)):
+@app.patch("/earthquakes/{item_id}", response_model=EarthquakeOut, dependencies=logged_in, tags=["earthquakes"])
+def update_item(item_id: ItemId, data: EarthquakePatch, db: Session = Depends(get_db)):
     values = data.model_dump(exclude_unset=True)
     if None in values.values():
         raise HTTPException(422, "Fields cannot be null")
     return save(db, find(db, item_id), values)
 
 
-@app.delete("/earthquakes/{item_id}", status_code=204, dependencies=admin, tags=["earthquakes"])
-def delete_item(item_id: int, db: Session = Depends(get_db)):
+@app.delete("/earthquakes/{item_id}", status_code=204, dependencies=logged_in, tags=["earthquakes"])
+def delete_item(item_id: ItemId, db: Session = Depends(get_db)):
     db.delete(find(db, item_id))
     db.commit()
     cache.invalidate()

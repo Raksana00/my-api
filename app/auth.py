@@ -48,8 +48,3 @@ def current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_
         raise error
     return user
 
-
-def admin_user(user: User = Depends(current_user)) -> User:
-    if not user.is_admin:
-        raise HTTPException(403, "Admin rights required")
-    return user
