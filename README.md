@@ -4,9 +4,9 @@ A REST and GraphQL API for earthquake data, built with FastAPI. Reading data is 
 
 ## Links
 
-- **Live API:** `LIVE_URL`
-- **Swagger UI:** `LIVE_URL/docs`
-- **Postman documentation:** `POSTMAN_URL`
+- **Live API:** https://my-api-u4c9.onrender.com
+- **Swagger UI:** https://my-api-u4c9.onrender.com/docs
+- **Postman documentation:** [My API - Earthquakes](https://www.postman.com/rksanismayilova2-9721774/my-api/collection/h3nvxrk/my-api-earthquakes?action=share&creator=61085014)
 
 ## Features
 
