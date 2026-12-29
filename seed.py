@@ -1,5 +1,4 @@
 import csv
-import os
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -7,9 +6,8 @@ from pathlib import Path
 from sqlalchemy import func, select
 
 from app import cache
-from app.auth import hash_password
 from app.db import Base, SessionLocal, engine
-from app.models import Earthquake, User
+from app.models import Earthquake
 
 CSV_PATH = Path(__file__).parent / "data" / "earthquakes.csv"
 URL = ("https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv"
@@ -27,10 +25,6 @@ def load_rows():
 
 
 def main():
-    username = os.getenv("ADMIN_USERNAME", "admin")
-    password = os.getenv("ADMIN_PASSWORD")
-    if not password or len(password) < 8:
-        raise SystemExit("Set ADMIN_PASSWORD (at least 8 characters)")
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
         known = set(db.scalars(select(Earthquake.source_id)))
@@ -44,11 +38,6 @@ def main():
                 latitude=float(row["latitude"]), longitude=float(row["longitude"]),
                 time=moment.astimezone(timezone.utc).replace(tzinfo=None),
             ))
-        user = db.scalar(select(User).where(User.username == username))
-        if not user:
-            db.add(User(username=username, password_hash=hash_password(password), is_admin=True))
-        elif not user.is_admin:
-            raise SystemExit(f"User '{username}' exists and is not admin; choose another ADMIN_USERNAME")
         db.commit()
         cache.invalidate()
         print("Rows in database:", db.scalar(select(func.count()).select_from(Earthquake)))

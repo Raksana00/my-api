@@ -1,6 +1,6 @@
 # My API: Earthquakes
 
-A REST and GraphQL API for earthquake data, built with FastAPI. Reading data is public; changing it requires an administrator account.
+A REST and GraphQL API for earthquake data, built with FastAPI. Reading data is public; changing it requires a registered, logged-in user.
 
 ## Links
 
@@ -50,23 +50,13 @@ pip install -r requirements.txt
 
 | Variable | Description | Required |
 |---|---|---|
-| `ADMIN_PASSWORD` | Administrator password, at least 8 characters | For seeding |
-| `ADMIN_USERNAME` | Administrator username, defaults to `admin` | No |
 | `DATABASE_URL` | Database connection string, defaults to local SQLite | In production |
 | `REDIS_URL` | Redis connection string | In production |
 | `SECRET_KEY` | Key used to sign tokens | In production |
 
 ### Running Locally
 
-Set `ADMIN_PASSWORD`, then load the data and start the server:
-
-```bash
-# Windows PowerShell
-$env:ADMIN_PASSWORD="your-password"
-
-# macOS and Linux
-export ADMIN_PASSWORD="your-password"
-```
+Load the data and start the server:
 
 ```bash
 python seed.py
@@ -87,10 +77,10 @@ pytest
 |---|---|---|---|
 | GET | `/earthquakes` | List earthquakes | Public |
 | GET | `/earthquakes/{id}` | Get one earthquake | Public |
-| POST | `/earthquakes` | Create an earthquake | Admin |
-| PUT | `/earthquakes/{id}` | Replace an earthquake | Admin |
-| PATCH | `/earthquakes/{id}` | Update selected fields | Admin |
-| DELETE | `/earthquakes/{id}` | Delete an earthquake | Admin |
+| POST | `/earthquakes` | Create an earthquake | Logged in |
+| PUT | `/earthquakes/{id}` | Replace an earthquake | Logged in |
+| PATCH | `/earthquakes/{id}` | Update selected fields | Logged in |
+| DELETE | `/earthquakes/{id}` | Delete an earthquake | Logged in |
 | POST | `/auth/register` | Register a user | Public |
 | POST | `/auth/token` | Obtain an access token | Public |
 | POST | `/graphql` | Run a GraphQL query | Public |
@@ -102,16 +92,13 @@ Protected endpoints require the header `Authorization: Bearer <token>`.
 
 ## Deployment
 
-The application runs on Google Cloud Run, with PostgreSQL hosted on Neon and Redis on Upstash.
+The application runs on Render as a web service.
 
-1. Copy `env.example.yaml` to `env.yaml` and fill in the values.
-2. Run `seed.py` once with the production variables and `ADMIN_PASSWORD` set.
-3. Deploy the service:
+- **Build command:** `pip install -r requirements.txt`
+- **Start command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- **Environment variables:** `DATABASE_URL`, `REDIS_URL`, `SECRET_KEY`
 
-```bash
-gcloud run deploy my-api --source . --region us-central1 \
-  --allow-unauthenticated --max-instances 1 --env-vars-file env.yaml
-```
+Run `python seed.py` once with the production `DATABASE_URL` to load the data.
 
 ## Data Source
 

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "My API - Earthquakes",
-    "description": "REST + GraphQL API. GET is public; writes need an admin OAuth2 token. Max 20 items per page.",
+    "description": "REST + GraphQL API. GET is public; writes need an OAuth2 token: run Register, then Login. Max 20 items per page.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -11,11 +11,11 @@
     },
     {
       "key": "username",
-      "value": "admin"
+      "value": "user1"
     },
     {
       "key": "password",
-      "value": ""
+      "value": "password123"
     },
     {
       "key": "token",
@@ -40,7 +40,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"user1\",\n  \"password\": \"password123\"\n}"
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
         }
       }
     },
